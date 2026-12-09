@@ -41,6 +41,10 @@ export default async function AdminSettingsPage() {
        </table></div>}
     </section>
     <section className="admin-section">
+      <h2>Recent audit events</h2>
+      {auditError ? <p className="admin-notice">Audit events unavailable. Configure the server-side audit service.</p> : !auditEvents?.length ? <p className="admin-notice">No audit events recorded yet.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Resource</th><th>Outcome</th></tr></thead><tbody>{auditEvents.map(event => <tr key={event.id}><td>{new Date(event.created_at).toLocaleString()}</td><td>{event.actor_user_id ?? "System"}</td><td>{event.action}</td><td>{[event.resource_type, event.resource_id].filter(Boolean).join(": ") || "—"}</td><td>{event.outcome}</td></tr>)}</tbody></table></div>}
+    </section>
+    <section className="admin-section">
       <h2>Security</h2>
       <p className="admin-notice">Only workspace admins can access integration metadata. Secret entry, secret-manager storage, and connection testing are not enabled yet.</p>
     </section>
