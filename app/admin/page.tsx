@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import IntegrationCreateForm from "./integration-create-form";
 import IntegrationToggle from "./integration-toggle";
@@ -16,6 +17,13 @@ export default async function AdminSettingsPage() {
   const { data: integrations, error } = await supabase.from("admin_integrations")
     .select("id, integration_key, category, display_name, config, enabled, connection_status, last_tested_at, updated_at")
     .order("category").order("display_name");
+
+  const auditUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const auditKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const auditClient = auditUrl && auditKey ? createServiceClient(auditUrl, auditKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+  const { data: auditEvents, error: auditError } = auditClient
+    ? await auditClient.from("workspace_audit").select("id, actor_user_id, action, resource_type, resource_id, outcome, created_at").order("created_at", { ascending: false }).limit(50)
+    : { data: null, error: new Error("Audit service is not configured") };
 
   return <main className="admin-page">
     <header className="admin-header">
