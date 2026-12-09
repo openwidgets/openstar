@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import IntegrationCreateForm from "./integration-create-form";
 import IntegrationToggle from "./integration-toggle";
 import IntegrationMetadataForm from "./integration-metadata-form";
+import WorkspaceMemberForm from "./workspace-member-form";
 
 export default async function AdminSettingsPage() {
   const supabase = createClient();
@@ -21,7 +22,7 @@ export default async function AdminSettingsPage() {
   const auditUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const auditKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const auditClient = auditUrl && auditKey ? createServiceClient(auditUrl, auditKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
-  const { data: auditEvents, error: auditError } = auditClient
+  const { data: members, error: membersError } = auditClient\n    ? await auditClient.from("workspace_members").select("user_id, role, enabled, sap_user_id, updated_at").order("role")\n    : { data: null, error: new Error("Member administration is not configured") };\n  const { data: auditEvents, error: auditError } = auditClient
     ? await auditClient.from("workspace_audit").select("id, actor_user_id, action, resource_type, resource_id, outcome, created_at").order("created_at", { ascending: false }).limit(50)
     : { data: null, error: new Error("Audit service is not configured") };
 
