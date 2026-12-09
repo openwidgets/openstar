@@ -24,7 +24,10 @@ export default async function AdminSettingsPage() {
   const auditUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const auditKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const auditClient = auditUrl && auditKey ? createServiceClient(auditUrl, auditKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
-  const { data: members, error: membersError } = auditClient\n    ? await auditClient.from("workspace_members").select("user_id, role, enabled, sap_user_id, updated_at").order("role")\n    : { data: null, error: new Error("Member administration is not configured") };\n  const { data: auditEvents, error: auditError } = auditClient
+  const { data: members, error: membersError } = auditClient
+    ? await auditClient.from("workspace_members").select("user_id, role, enabled, sap_user_id, updated_at").order("role")
+    : { data: null, error: new Error("Member administration is not configured") };
+  const { data: auditEvents, error: auditError } = auditClient
     ? await auditClient.from("workspace_audit").select("id, actor_user_id, action, resource_type, resource_id, outcome, created_at").order("created_at", { ascending: false }).limit(50)
     : { data: null, error: new Error("Audit service is not configured") };
 
@@ -42,6 +45,10 @@ export default async function AdminSettingsPage() {
         <thead><tr><th>Name</th><th>Category</th><th>Enabled</th><th>Status</th><th>Last tested</th><th>Control</th><th>Metadata</th></tr></thead>
         <tbody>{integrations.map(item=><tr key={item.id}><td>{item.display_name}</td><td>{item.category}</td><td>{item.enabled ? "Yes" : "No"}</td><td>{item.connection_status}</td><td>{item.last_tested_at ? new Date(item.last_tested_at).toLocaleString() : "Never"}</td><td><IntegrationToggle id={item.id} enabled={item.enabled} /></td><td><IntegrationMetadataForm id={item.id} displayName={item.display_name} config={item.config ?? {}} /></td></tr>)}</tbody>
        </table></div>}
+    </section>
+    <section className="admin-section">
+      <div className="admin-section-heading"><h2>Workspace access</h2><WorkspaceMemberForm /></div>
+      {membersError ? <p className="admin-notice">Member list unavailable. Configure the server-side service role.</p> : !members?.length ? <p className="admin-notice">No workspace members configured.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>User ID</th><th>Role</th><th>Access</th><th>SAP user</th></tr></thead><tbody>{members.map(member => <tr key={member.user_id}><td>{member.user_id}</td><td>{member.role}</td><td>{member.enabled ? "Enabled" : "Disabled"}</td><td>{member.sap_user_id ?? "—"}</td></tr>)}</tbody></table></div>}
     </section>
     <section className="admin-section">
       <div className="admin-section-heading"><h2>Workspace access</h2><WorkspaceMemberForm /></div>
