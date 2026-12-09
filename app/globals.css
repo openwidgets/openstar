@@ -14,3 +14,10 @@
 .admin-table th,.admin-table td{padding:12px 14px;border-bottom:1px solid #e5e5e5;white-space:nowrap}
 .admin-table tbody tr:last-child td{border-bottom:0}
 .admin-table tbody tr:hover{background:#fafafa}
+
+.admin-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.admin-form{display:grid;gap:12px;margin-top:16px;padding:18px;background:#fff;border:1px solid #ddd;border-radius:10px}
+.admin-form label{display:grid;gap:6px;font-size:12px;color:#555}
+.admin-form input,.admin-form select,.admin-form textarea{font:inherit;padding:10px;border:1px solid #ccc;border-radius:7px;background:#fff;color:#222}
+.admin-create{display:grid;justify-items:start}
+@media(max-width:600px){.admin-section-heading{align-items:flex-start;flex-direction:column}}
