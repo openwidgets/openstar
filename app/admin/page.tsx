@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import IntegrationCreateForm from "./integration-create-form";
 import IntegrationToggle from "./integration-toggle";
+import IntegrationMetadataForm from "./integration-metadata-form";
 
 export default async function AdminSettingsPage() {
   const supabase = createClient();
@@ -13,7 +14,7 @@ export default async function AdminSettingsPage() {
   if (!membership?.enabled || membership.role !== "admin") redirect("/");
 
   const { data: integrations, error } = await supabase.from("admin_integrations")
-    .select("id, integration_key, category, display_name, enabled, connection_status, last_tested_at, updated_at")
+    .select("id, integration_key, category, display_name, config, enabled, connection_status, last_tested_at, updated_at")
     .order("category").order("display_name");
 
   return <main className="admin-page">
@@ -27,8 +28,8 @@ export default async function AdminSettingsPage() {
       {error ? <p role="alert" className="admin-notice">Could not load settings. Apply migration 003 and verify admin access.</p> :
        !integrations?.length ? <p className="admin-notice">No integrations configured yet. SAP, AI gateway, and other integration setup will appear here.</p> :
        <div className="admin-table-wrap"><table className="admin-table">
-        <thead><tr><th>Name</th><th>Category</th><th>Enabled</th><th>Status</th><th>Last tested</th><th>Control</th></tr></thead>
-        <tbody>{integrations.map(item=><tr key={item.id}><td>{item.display_name}</td><td>{item.category}</td><td>{item.enabled ? "Yes" : "No"}</td><td>{item.connection_status}</td><td>{item.last_tested_at ? new Date(item.last_tested_at).toLocaleString() : "Never"}</td><td><IntegrationToggle id={item.id} enabled={item.enabled} /></td></tr>)}</tbody>
+        <thead><tr><th>Name</th><th>Category</th><th>Enabled</th><th>Status</th><th>Last tested</th><th>Control</th><th>Metadata</th></tr></thead>
+        <tbody>{integrations.map(item=><tr key={item.id}><td>{item.display_name}</td><td>{item.category}</td><td>{item.enabled ? "Yes" : "No"}</td><td>{item.connection_status}</td><td>{item.last_tested_at ? new Date(item.last_tested_at).toLocaleString() : "Never"}</td><td><IntegrationToggle id={item.id} enabled={item.enabled} /></td><td><IntegrationMetadataForm id={item.id} displayName={item.display_name} config={item.config ?? {}} /></td></tr>)}</tbody>
        </table></div>}
     </section>
     <section className="admin-section">
