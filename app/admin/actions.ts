@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/authz";
+import { writeAudit } from "@/lib/audit";
 
 export async function createIntegration(formData: FormData) {
   const { user } = await requireRole("admin");
@@ -23,6 +24,7 @@ export async function createIntegration(formData: FormData) {
     integration_key, display_name, category, config, enabled: false, updated_by: user.id
   });
   if (error) throw new Error("Could not save integration; check its key and database migration");
+  await writeAudit({ actorUserId: user.id, action: "admin.integration.create", resourceType: "admin_integration", resourceId: integration_key, outcome: "allowed", details: { category, display_name } });
   revalidatePath("/admin");
 }
 
@@ -37,6 +39,7 @@ export async function setIntegrationEnabled(formData: FormData) {
     .update({ enabled: enabled === "true", updated_by: user.id, updated_at: new Date().toISOString() })
     .eq("id", id);
   if (error) throw new Error("Could not update integration");
+  await writeAudit({ actorUserId: user.id, action: enabled === "true" ? "admin.integration.enable" : "admin.integration.disable", resourceType: "admin_integration", resourceId: id, outcome: "allowed" });
   revalidatePath("/admin");
 }
 
@@ -55,5 +58,6 @@ export async function updateIntegrationMetadata(formData: FormData) {
     .update({ display_name, config, updated_by: user.id, updated_at: new Date().toISOString() })
     .eq("id", id);
   if (error) throw new Error("Could not update integration metadata");
+  await writeAudit({ actorUserId: user.id, action: "admin.integration.update_metadata", resourceType: "admin_integration", resourceId: id, outcome: "allowed", details: { display_name } });
   revalidatePath("/admin");
 }
