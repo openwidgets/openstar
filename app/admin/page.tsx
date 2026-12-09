@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import IntegrationCreateForm from "./integration-create-form";
+import IntegrationToggle from "./integration-toggle";
 
 export default async function AdminSettingsPage() {
   const supabase = createClient();
@@ -26,8 +27,8 @@ export default async function AdminSettingsPage() {
       {error ? <p role="alert" className="admin-notice">Could not load settings. Apply migration 003 and verify admin access.</p> :
        !integrations?.length ? <p className="admin-notice">No integrations configured yet. SAP, AI gateway, and other integration setup will appear here.</p> :
        <div className="admin-table-wrap"><table className="admin-table">
-        <thead><tr><th>Name</th><th>Category</th><th>Enabled</th><th>Status</th><th>Last tested</th></tr></thead>
-        <tbody>{integrations.map(item=><tr key={item.id}><td>{item.display_name}</td><td>{item.category}</td><td>{item.enabled ? "Yes" : "No"}</td><td>{item.connection_status}</td><td>{item.last_tested_at ? new Date(item.last_tested_at).toLocaleString() : "Never"}</td></tr>)}</tbody>
+        <thead><tr><th>Name</th><th>Category</th><th>Enabled</th><th>Status</th><th>Last tested</th><th>Control</th></tr></thead>
+        <tbody>{integrations.map(item=><tr key={item.id}><td>{item.display_name}</td><td>{item.category}</td><td>{item.enabled ? "Yes" : "No"}</td><td>{item.connection_status}</td><td>{item.last_tested_at ? new Date(item.last_tested_at).toLocaleString() : "Never"}</td><td><IntegrationToggle id={item.id} enabled={item.enabled} /></td></tr>)}</tbody>
        </table></div>}
     </section>
     <section className="admin-section">
