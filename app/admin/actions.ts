@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/authz";
 import { writeAudit } from "@/lib/audit";
 
@@ -75,7 +76,7 @@ export async function upsertWorkspaceMember(formData: FormData) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error("Member administration is not configured");
-  const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const admin = createServiceClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const { error } = await admin.from("workspace_members").upsert({
     user_id: userId, role, enabled: enabled === "true", updated_at: new Date().toISOString()
   }, { onConflict: "user_id" });
