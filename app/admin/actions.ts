@@ -61,3 +61,25 @@ export async function updateIntegrationMetadata(formData: FormData) {
   await writeAudit({ actorUserId: user.id, action: "admin.integration.update_metadata", resourceType: "admin_integration", resourceId: id, outcome: "allowed", details: { display_name } });
   revalidatePath("/admin");
 }
+
+
+export async function upsertWorkspaceMember(formData: FormData) {
+  const { user } = await requireRole("admin");
+  const userId = String(formData.get("user_id") || "").trim();
+  const role = String(formData.get("role") || "");
+  const enabled = String(formData.get("enabled") || "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) throw new Error("Enter a valid Supabase user UUID");
+  if (!["admin", "analyst", "operator", "viewer"].includes(role)) throw new Error("Invalid workspace role");
+  if (enabled !== "true" && enabled !== "false") throw new Error("Invalid enabled value");
+  if (userId === user.id && (role !== "admin" || enabled !== "true")) throw new Error("You cannot remove your own admin access");
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error("Member administration is not configured");
+  const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error } = await admin.from("workspace_members").upsert({
+    user_id: userId, role, enabled: enabled === "true", updated_at: new Date().toISOString()
+  }, { onConflict: "user_id" });
+  if (error) throw new Error("Could not save workspace membership");
+  await writeAudit({ actorUserId: user.id, action: "admin.member.upsert", resourceType: "workspace_member", resourceId: userId, outcome: "allowed", details: { role, enabled: enabled === "true" } });
+  revalidatePath("/admin");
+}
