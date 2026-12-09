@@ -26,3 +26,25 @@ export async function createIntegration(formData: FormData) {
   if (error) throw new Error("Could not save integration; check its key and database migration");
   revalidatePath("/admin");
 }
+
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { requireRole } from "@/lib/authz";
+
+export async function setIntegrationEnabled(formData: FormData) {
+  const { user } = await requireRole("admin");
+  const id = String(formData.get("id") || "");
+  const enabled = String(formData.get("enabled") || "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    throw new Error("Invalid integration id");
+  }
+  if (enabled !== "true" && enabled !== "false") throw new Error("Invalid enabled value");
+  const supabase = createClient();
+  const { error } = await supabase.from("admin_integrations")
+    .update({ enabled: enabled === "true", updated_by: user.id, updated_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) throw new Error("Could not update integration");
+  revalidatePath("/admin");
+}
