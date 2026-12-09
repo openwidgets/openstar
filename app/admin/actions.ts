@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/authz";
 import { writeAudit } from "@/lib/audit";
+import { parseSafeIntegrationConfig } from "@/lib/safe-config";
 
 export async function createIntegration(formData: FormData) {
   const { user } = await requireRole("admin");
@@ -17,9 +18,7 @@ export async function createIntegration(formData: FormData) {
   if (!display_name || display_name.length > 120) throw new Error("Invalid display name");
   if (!["sap", "ai_gateway", "other"].includes(category)) throw new Error("Invalid category");
 
-  let config: unknown;
-  try { config = JSON.parse(rawConfig); } catch { throw new Error("Configuration must be valid JSON"); }
-  if (!config || typeof config !== "object" || Array.isArray(config)) throw new Error("Configuration must be a JSON object");
+  const config = parseSafeIntegrationConfig(rawConfig);
   const supabase = createClient();
   const { error } = await supabase.from("admin_integrations").insert({
     integration_key, display_name, category, config, enabled: false, updated_by: user.id
@@ -51,9 +50,7 @@ export async function updateIntegrationMetadata(formData: FormData) {
   const rawConfig = String(formData.get("config") || "{}");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) throw new Error("Invalid integration id");
   if (!display_name || display_name.length > 120) throw new Error("Invalid display name");
-  let config: unknown;
-  try { config = JSON.parse(rawConfig); } catch { throw new Error("Configuration must be valid JSON"); }
-  if (!config || typeof config !== "object" || Array.isArray(config)) throw new Error("Configuration must be a JSON object");
+  const config = parseSafeIntegrationConfig(rawConfig);
   const supabase = createClient();
   const { error } = await supabase.from("admin_integrations")
     .update({ display_name, config, updated_by: user.id, updated_at: new Date().toISOString() })
