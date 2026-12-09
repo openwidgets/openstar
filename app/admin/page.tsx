@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import IntegrationCreateForm from "./integration-create-form";
 
 export default async function AdminSettingsPage() {
   const supabase = createClient();
@@ -21,7 +22,7 @@ export default async function AdminSettingsPage() {
       <p className="admin-description">Manage shared connections and AI gateway configuration. Credentials belong in a server-side secret manager and are never displayed here.</p>
     </header>
     <section className="admin-section">
-      <h2>Integrations</h2>
+      <div className="admin-section-heading"><h2>Integrations</h2><IntegrationCreateForm /></div>
       {error ? <p role="alert" className="admin-notice">Could not load settings. Apply migration 003 and verify admin access.</p> :
        !integrations?.length ? <p className="admin-notice">No integrations configured yet. SAP, AI gateway, and other integration setup will appear here.</p> :
        <div className="admin-table-wrap"><table className="admin-table">
